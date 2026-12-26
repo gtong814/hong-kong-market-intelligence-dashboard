@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="zh-HK" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>港股市場情報：風險評分與資金共振儀表板</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Noto Sans TC & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            quant: {
+              bg: '#090D16',
+              card: '#111827',
+              border: '#1F2937',
+              accent: '#3B82F6',
+              emerald: '#10B981',
+              amber: '#F59E0B',
+              rose: '#F43F5E',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: "Noto Sans TC", sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+    .font-mono-num {
+      font-family: "JetBrains Mono", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #374151;
+      border-radius: 9999px;
+    }
+    @keyframes pulse-soft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .live-dot {
+      animation: pulse-soft 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#090D16] dark:text-slate-100 min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- 頂部導覽列                                                            -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 border-b border-slate-200 dark:border-slate-800/80 bg-white/90 dark:bg-[#0B1120]/90 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-3 gap-3">
+        <!-- 品牌與狀態標籤 -->
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center shadow-lg shadow-blue-500/20">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3-8 4 16 3-8h4" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-base sm:text-lg font-bold tracking-tight">港股市場情報：風險評分與資金共振儀表板</h1>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></span>
+                  港交所市場監測
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                整合風險評分模型與跨渠道資金共振分析
+              </p>
+            </div>
+          </div>
+
+          <!-- 手機版深色/淺色切換 -->
+          <div class="flex items-center gap-2 lg:hidden">
+            <button id="themeToggleMobile" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/70 hover:bg-slate-200 dark:hover:bg-slate-700 transition" aria-label="切換深色/淺色模式">
+              <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+              <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 分頁切換列 -->
+        <nav class="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 overflow-x-auto" aria-label="儀表板檢視">
+          <button data-tab="overview" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white dark:bg-blue-600 text-blue-600 dark:text-white shadow-sm">
+            綜合總覽
+          </button>
+          <button data-tab="risk" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+            風險評分儀表板
+          </button>
+          <button data-tab="flow" class="tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+            資金共振儀表板
+          </button>
+        </nav>
+
+        <!-- 時間週期切換、主題切換、API 設定按鈕 -->
+        <div class="flex items-center justify-between sm:justify-end gap-2.5 flex-wrap">
+          <div class="flex items-center bg-slate-100 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-lg p-0.5">
+            <button data-tf="1D" class="tf-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">1日</button>
+            <button data-tf="5D" class="tf-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">5日</button>
+            <button data-tf="1M" class="tf-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition">1個月</button>
+            <button data-tf="3M" class="tf-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">3個月</button>
+            <button data-tf="YTD" class="tf-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">今年至今</button>
+          </div>
+
+          <button id="themeToggle" class="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/70 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="切換深色/淺色模式">
+            <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+            <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            <span class="hidden xl:inline dark:hidden">淺色模式</span>
+            <span class="hidden xl:dark:inline">深色模式</span>
+          </button>
+
+          <button id="openEndpointModal" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span>API 設定</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 資料來源提示列 -->
+      <div class="pb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 font-semibold">資料來源</span>
+          <span>目前顯示模擬基準數據。可點擊右上角「<strong>API 設定</strong>」或透過程式碼掛載 <code class="font-mono text-slate-700 dark:text-slate-300">gtong814-hk-risk-score-dashboard</code> 與 <code class="font-mono text-slate-700 dark:text-slate-300">hk-flow-resonance-dashboard</code> 的即時 JSON 端點。</span>
+        </div>
+        <span id="lastUpdatedLabel" class="font-mono-num text-slate-400">週期：1個月 • 剛剛同步</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 主要內容區塊                                                          -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- =================================================================== -->
+    <!-- 分頁 1：綜合總覽                                                    -->
+    <!-- =================================================================== -->
+    <section id="tab-overview" class="space-y-6">
+      <!-- 頂部 KPI 卡片 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <!-- KPI 1: 綜合風險評分 -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-sm hover:border-blue-500/40 transition">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-semibold tracking-wider text-slate-500 dark:text-slate-400">綜合風險評分</p>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span id="kpiRiskScore" class="text-3xl font-bold font-mono-num text-amber-500">58.4</span>
+                <span class="text-xs font-medium text-slate-400">/ 100</span>
+              </div>
+            </div>
+            <span id="kpiRiskBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+              偏高風險
+            </span>
+          </div>
+          <div class="mt-4 w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+            <div id="kpiRiskBar" class="h-full rounded-full bg-gradient-to-r from-emerald-500 via-amber-500 to-rose-500 transition-all duration-500" style="width: 58.4%;"></div>
+          </div>
+          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <span id="kpiRiskDelta" class="text-rose-500 font-medium font-mono-num">▲ +4.2 較前期</span>
+            <span>5年分位：第 72 百分位</span>
+          </div>
+        </div>
+
+        <!-- KPI 2: 南向資金淨流入 -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-sm hover:border-emerald-500/40 transition">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-semibold tracking-wider text-slate-500 dark:text-slate-400">南向資金淨流入</p>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span id="kpiSouthbound" class="text-3xl font-bold font-mono-num text-emerald-500">+HK$8.4B</span>
+              </div>
+            </div>
+            <span class="p-2 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+            </span>
+          </div>
+          <div class="mt-4 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>港股通（滬＋深）</span>
+            <span id="kpiSouthboundDelta" class="font-mono-num text-emerald-500 font-semibold">較均值 +18.6%</span>
+          </div>
+          <div class="mt-1 text-[11px] text-slate-400">主要流入：科技股與高息銀行</div>
+        </div>
+
+        <!-- KPI 3: 資金共振指數 -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-sm hover:border-blue-500/40 transition">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-semibold tracking-wider text-slate-500 dark:text-slate-400">資金共振指數</p>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span id="kpiResonance" class="text-3xl font-bold font-mono-num text-blue-500">+0.74</span>
+                <span class="text-xs font-medium text-slate-400">(-1 至 +1)</span>
+              </div>
+            </div>
+            <span id="kpiResonanceBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+              看漲共振
+            </span>
+          </div>
+          <div class="mt-4 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>跨渠道資金同步率</span>
+            <span class="font-mono-num font-semibold text-blue-500">4 / 5 正向</span>
+          </div>
+          <div class="mt-1 text-[11px] text-slate-400">機構與南向資金同步加倉</div>
+        </div>
+
+        <!-- KPI 4: 恒指市場狀態 -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 shadow-sm hover:border-blue-500/40 transition">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-xs font-semibold tracking-wider text-slate-500 dark:text-slate-400">恒指市場狀態</p>
+              <div class="mt-2 flex items-baseline gap-2">
+                <span id="kpiHsiRegime" class="text-2xl font-bold tracking-tight">偏多震盪</span>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-mono-num font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+              20,142 點
+            </span>
+          </div>
+          <div class="mt-4 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>恒指波幅指數 (VHSI)</span>
+            <span class="font-mono-num font-semibold text-amber-500">21.8 (+1.1)</span>
+          </div>
+          <div class="mt-1 text-[11px] text-slate-400">大市沽空比率：<span class="font-mono-num text-slate-600 dark:text-slate-300">13.4%</span>（5日均值 14.9%）</div>
+        </div>
+      </div>
+
+      <!-- 雙欄並排：左（風險趨勢＋因子分解）｜右（資金共振＋板塊分布） -->
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <!-- 左欄 -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 sm:p-6 shadow-sm flex flex-col gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold">風險評分走勢與狀態區間</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">依所選時間週期同步顯示綜合風險分數變化</p>
+            </div>
+            <span class="text-[11px] font-medium px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+              模組：風險評分
+            </span>
+          </div>
+
+          <div class="relative h-64 w-full">
+            <canvas id="overviewRiskChart"></canvas>
+          </div>
+
+          <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold tracking-wider text-slate-500 dark:text-slate-400">風險因子權重分解</h3>
+              <span class="text-[11px] text-slate-400">加權風險貢獻</span>
+            </div>
+            <div id="overviewFactorBars" class="space-y-2.5">
+              <!-- 由 JS 產生 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 右欄 -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-5 sm:p-6 shadow-sm flex flex-col gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold">資金共振渠道強度</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">標準化資金流向強度（億港元等值與沽空比率）</p>
+            </div>
+            <span class="text-[11px] font-medium px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+              模組：資金共振
+            </span>
+          </div>
+
+          <div class="relative h-64 w-full">
+            <canvas id="overviewFlowChart"></canvas>
+          </div>
+
+          <div class="pt-4 border-t border-slate-200 dark:border-slate-800">
+            <div class="rounded-xl p-4 bg-gradient-to-r from-emerald-500/10 via-blue-500/10 to-transparent border border-emerald-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5 text-emerald-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </div>
+                <div>
+                  <p class="text-xs font-semibold tracking-wider text-emerald-600 dark:text-emerald-400">目前共振訊號</p>
+                  <p id="resonanceSignalText" class="text-sm font-semibold mt-0.5">多頭資金匯聚 — 南向與機構同步買入</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">沽空比率壓低至 14% 以下，顯示上方空頭壓力偏低。</p>
+                </div>
+              </div>
+              <button onclick="switchTab('flow')" class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+                深入檢視 →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 分頁 2：風險評分儀表板                                              -->
+    <!-- =================================================================== -->
+    <section id="tab-risk" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- 半圓形風險儀表盤 -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-6 shadow-sm flex flex-col items-center justify-center">
+          <h2 class="text-sm font-bold tracking-wider text-slate-500 dark:text-slate-400 mb-2">港股綜合風險儀表盤</h2>
+          <div class="relative w-full max-w-[260px] h-44">
+            <canvas id="riskGaugeChart"></canvas>
+            <div class="absolute inset-0 flex flex-col items-center justify-end pb-3 pointer-events-none">
+              <span id="gaugeValueText" class="text-4xl font-bold font-mono-num text-amber-500">58.4</span>
+              <span id="gaugeLabelText" class="text-xs font-semibold tracking-widest text-amber-600 dark:text-amber-400 mt-0.5">偏高風險</span>
+            </div>
+          </div>
+          <div class="mt-4 w-full grid grid-cols-4 gap-1 text-center text-[10px] font-semibold">
+            <div class="py-1 rounded bg-emerald-500/15 text-emerald-500">低風險<br/>0–29</div>
+            <div class="py-1 rounded bg-blue-500/15 text-blue-500">中度<br/>30–49</div>
+            <div class="py-1 rounded bg-amber-500/15 text-amber-500">偏高<br/>50–74</div>
+            <div class="py-1 rounded bg-rose-500/15 text-rose-500">極端<br/>75–100</div>
+          </div>
+        </div>
+
+        <!-- 風險因子壓力測試滑桿 -->
+        <div class="lg:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold">風險因子壓力測試滑桿</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">拖動滑桿即時模擬各項風險因子變動對綜合風險評分的影響</p>
+            </div>
+            <button id="resetSlidersBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              重設基準值
+            </button>
+          </div>
+          <div id="riskFactorCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- 由 JS 產生 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 風險矩陣與預警閾值表 -->
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-6 shadow-sm overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold">風險矩陣與預警閾值</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">對應量化風險觸發水位與建議避險姿態</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] tracking-wider text-slate-500 dark:text-slate-400">
+                <th class="py-3 pr-4 font-semibold">風險因子</th>
+                <th class="py-3 px-4 font-semibold">目前分數</th>
+                <th class="py-3 px-4 font-semibold">5年分位數</th>
+                <th class="py-3 px-4 font-semibold">警戒閾值</th>
+                <th class="py-3 px-4 font-semibold">危險閾值</th>
+                <th class="py-3 pl-4 font-semibold">狀態與建議操作</th>
+              </tr>
+            </thead>
+            <tbody id="riskMatrixBody" class="divide-y divide-slate-200 dark:divide-slate-800/70">
+              <!-- 由 JS 產生 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 分頁 3：資金共振儀表板                                              -->
+    <!-- =================================================================== -->
+    <section id="tab-flow" class="hidden space-y-6">
+      <!-- 雙軸走勢圖＋板塊圓餅圖 -->
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div class="xl:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-base font-bold">恒指走勢 vs. 淨資金流入共振</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">雙軸對比以辨識吸籌、派發與資金背離階段</p>
+            </div>
+            <div class="flex items-center gap-4 text-xs">
+              <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-blue-500 inline-block"></span> 恒生指數</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-500/60 inline-block"></span> 淨流入 (億港元)</span>
+            </div>
+          </div>
+          <div class="relative h-80 w-full">
+            <canvas id="flowVsHsiChart"></canvas>
+          </div>
+        </div>
+
+        <!-- 板塊資金結構分布圖 -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-6 shadow-sm flex flex-col">
+          <div class="mb-4">
+            <h2 class="text-base font-bold">港股板塊資金結構</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">各板塊淨資金絕對強度佔比</p>
+          </div>
+          <div class="relative flex-1 min-h-[260px] w-full flex items-center justify-center">
+            <canvas id="sectorBreakdownChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下方雙欄：可排序板塊資金流向表＋共振訊號紀錄 -->
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div class="xl:col-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold">可排序板塊資金流向表</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">點擊表頭欄位可依淨流入、5日變動或共振分數進行排序</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] tracking-wider text-slate-500 dark:text-slate-400">
+                  <th class="py-3 pr-4 font-semibold cursor-pointer hover:text-blue-500 select-none" data-sort="sector">板塊名稱 ↕</th>
+                  <th class="py-3 px-4 font-semibold cursor-pointer hover:text-blue-500 select-none" data-sort="netFlow">淨流入 (億港元) ↕</th>
+                  <th class="py-3 px-4 font-semibold cursor-pointer hover:text-blue-500 select-none" data-sort="flow5dNum">5日趨勢 ↕</th>
+                  <th class="py-3 px-4 font-semibold cursor-pointer hover:text-blue-500 select-none" data-sort="resonance">共振分數 ↕</th>
+                  <th class="py-3 pl-4 font-semibold">資金強度</th>
+                </tr>
+              </thead>
+              <tbody id="sectorFlowBody" class="divide-y divide-slate-200 dark:divide-slate-800/70">
+                <!-- 由 JS 產生 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 訊號與背離日誌 -->
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] p-6 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold">訊號與背離日誌</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">最新量化觸發紀錄</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/10 text-blue-500 border border-blue-500/20">即時動態</span>
+          </div>
+          <div id="signalLogList" class="space-y-3 flex-1 overflow-y-auto pr-1">
+            <!-- 由 JS 產生 -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- API 設定視窗 (連接 GitHub Pages 即時 JSON 端點)                        -->
+  <!-- ===================================================================== -->
+  <div id="endpointModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#111827] shadow-2xl p-6 space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 class="text-base font-bold">API 設定：連接 GitHub 即時端點</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">輸入您的 GitHub Pages 或 raw JSON 連結，即可取代目前的模擬數據。</p>
+        </div>
+        <button id="closeEndpointModal" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white" aria-label="關閉視窗">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">風險評分儀表板 JSON 端點 (gtong814-hk-risk-score-dashboard)</label>
+          <input id="riskApiInput" type="url" placeholder="https://gtong814.github.io/gtong814-hk-risk-score-dashboard/data/latest.json"
+            class="w-full px-3 py-2 rounded-lg text-xs font-mono border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">資金共振儀表板 JSON 端點 (hk-flow-resonance-dashboard)</label>
+          <input id="flowApiInput" type="url" placeholder="https://gtong814.github.io/hk-flow-resonance-dashboard/data/latest.json"
+            class="w-full px-3 py-2 rounded-lg text-xs font-mono border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+          提示：若端點位於不同網域，請確保伺服器允許 CORS。成功連線後可在程式碼的 <code class="font-mono text-blue-500">applyLiveData()</code> 函式中對應您的 JSON 欄位名稱。
+        </p>
+      </div>
+      <div id="apiStatusMessage" class="hidden text-xs p-2.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20"></div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="cancelEndpointModal" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">取消</button>
+        <button id="saveEndpointBtn" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white transition">連線並套用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 頁尾                                                                  -->
+  <!-- ===================================================================== -->
+  <footer class="border-t border-slate-200 dark:border-slate-800/80 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+    港股市場情報 • 統一量化分析平台 • 專為港交所風險評分與資金共振監測打造
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- 應用程式邏輯與即時資料整合掛鉤                                        -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * =========================================================================
+     * 1. 即時資料整合掛鉤 (fetch hooks)
+     * =========================================================================
+     * 可在此預設兩個 GitHub Pages 專案的 JSON 網址，或透過介面「API 設定」輸入。
+     */
+    const API_ENDPOINTS = {
+      RISK_SCORE_URL: '',     // 例如：'https://gtong814.github.io/gtong814-hk-risk-score-dashboard/data/latest.json'
+      FLOW_RESONANCE_URL: ''  // 例如：'https://gtong814.github.io/hk-flow-resonance-dashboard/data/latest.json'
+    };
+
+    async function fetchLiveDashboardData(riskUrl, flowUrl) {
+      const results = { risk: null, flow: null };
+      if (riskUrl) {
+        const res = await fetch(riskUrl);
+        if (!res.ok) throw new Error(`風險評分 API 錯誤 (HTTP ${res.status})`);
+        results.risk = await res.json();
+      }
+      if (flowUrl) {
+        const res = await fetch(flowUrl);
+        if (!res.ok) throw new Error(`資金共振 API 錯誤 (HTTP ${res.status})`);
+        results.flow = await res.json();
+      }
+      applyLiveData(results);
+      return results;
+    }
+
+    function applyLiveData(data) {
+      // TODO: 依您的實際 JSON 結構對應欄位並更新圖表與 KPI
+      if (data.risk && typeof data.risk.compositeScore === 'number') {
+        TIMEFRAME_DATA[currentTF].kpi.risk = data.risk.compositeScore;
+      }
+      if (data.flow && Array.isArray(data.flow.sectors)) {
+        // 可在此更新 SECTOR_FLOWS 並呼叫 renderSectorTable()
+      }
+      updateKPIs();
+      renderCurrentTabCharts();
+    }
+
+    /**
+     * =========================================================================
+     * 2. 狀態與多週期模擬數據（全繁體中文）
+     * =========================================================================
+     */
+    let currentTab = 'overview';
+    let currentTF = '1M';
+    let sortState = { key: 'netFlow', asc: false };
+
+    const TF_LABELS = {
+      '1D': '1日',
+      '5D': '5日',
+      '1M': '1個月',
+      '3M': '3個月',
+      'YTD': '今年至今'
+    };
+
+    const TIMEFRAME_DATA = {
+      '1D': {
+        labels: ['09:30', '10:30', '11:30', '13:30', '14:30', '15:30', '16:00'],
+        riskTrend: [56.2, 57.0, 58.1, 57.8, 59.0, 58.6, 58.4],
+        hsi: [19980, 20015, 20060, 20045, 20110, 20128, 20142],
+        netFlow: [11, 23, 38, 49, 62, 76, 84],
+        flowChannels: [84, 32, -14, -13.4],
+        kpi: { risk: 58.4, riskDelta: '+1.8', southbound: '+HK$8.4B', southboundDelta: '較均值 +18.6%', resonance: '+0.74', regime: '偏多震盪' }
+      },
+      '5D': {
+        labels: ['週一', '週二', '週三', '週四', '週五'],
+        riskTrend: [61.5, 60.2, 59.4, 57.9, 58.4],
+        hsi: [19710, 19840, 19950, 20080, 20142],
+        netFlow: [32, 51, -18, 67, 84],
+        flowChannels: [216, 94, -42, -14.1],
+        kpi: { risk: 58.4, riskDelta: '-3.1', southbound: '+HK$21.6B', southboundDelta: '較均值 +12.4%', resonance: '+0.68', regime: '結構轉強' }
+      },
+      '1M': {
+        labels: ['第1週', '第2週', '第3週', '第4週', '第5週', '第6週', '最新'],
+        riskTrend: [52.0, 54.2, 61.8, 64.5, 60.1, 56.8, 58.4],
+        hsi: [19420, 19580, 19210, 19050, 19680, 19990, 20142],
+        netFlow: [45, 61, -52, -38, 74, 92, 84],
+        flowChannels: [382, 145, -68, -13.4],
+        kpi: { risk: 58.4, riskDelta: '+4.2', southbound: '+HK$8.4B', southboundDelta: '較均值 +18.6%', resonance: '+0.74', regime: '偏多震盪' }
+      },
+      '3M': {
+        labels: ['10月初', '10月中', '11月初', '11月中', '12月初', '12月中', '最新'],
+        riskTrend: [48.5, 53.0, 68.2, 71.4, 62.0, 55.2, 58.4],
+        hsi: [20450, 20120, 18980, 18740, 19510, 19890, 20142],
+        netFlow: [112, 64, -121, -85, 98, 124, 84],
+        flowChannels: [645, 221, -113, -15.2],
+        kpi: { risk: 58.4, riskDelta: '+9.9', southbound: '+HK$64.5B', southboundDelta: '較均值 +24.1%', resonance: '+0.61', regime: '區間整固' }
+      },
+      'YTD': {
+        labels: ['1月', '3月', '5月', '7月', '9月', '11月', '12月'],
+        riskTrend: [66.0, 62.4, 51.8, 57.2, 46.5, 64.1, 58.4],
+        hsi: [17100, 16540, 18420, 17350, 21130, 19420, 20142],
+        netFlow: [220, 354, 482, 318, 726, 540, 689],
+        flowChannels: [1428, 486, -245, -14.8],
+        kpi: { risk: 58.4, riskDelta: '-7.6', southbound: '+HK$142.8B', southboundDelta: '較均值 +31.2%', resonance: '+0.82', regime: '復甦趨勢' }
+      }
+    };
+
+    const BASE_RISK_FACTORS = [
+      { id: 'vol', name: '波幅指數 (VHSI)', score: 62, weight: 0.25, percentile: 74, trend: 'up', warn: 60, crit: 75 },
+      { id: 'liq', name: '流動性 / HIBOR', score: 54, weight: 0.20, percentile: 58, trend: 'down', warn: 65, crit: 80 },
+      { id: 'brd', name: '市場闊度', score: 48, weight: 0.20, percentile: 45, trend: 'down', warn: 60, crit: 78 },
+      { id: 'fx',  name: '匯率 / 美元兌港元', score: 66, weight: 0.20, percentile: 81, trend: 'up', warn: 65, crit: 80 },
+      { id: 'crd', name: '信用利差', score: 60, weight: 0.15, percentile: 69, trend: 'flat', warn: 62, crit: 78 }
+    ];
+    let riskFactors = JSON.parse(JSON.stringify(BASE_RISK_FACTORS));
+
+    const SECTOR_FLOWS = [
+      { sector: '科技', netFlow: 48.2, flow5d: '+12.4%', flow5dNum: 12.4, resonance: 0.86, intensity: 92 },
+      { sector: '金融', netFlow: 31.5, flow5d: '+7.8%', flow5dNum: 7.8, resonance: 0.72, intensity: 76 },
+      { sector: '能源', netFlow: 14.0, flow5d: '+3.1%', flow5dNum: 3.1, resonance: 0.48, intensity: 58 },
+      { sector: '消費', netFlow: 8.6, flow5d: '+1.9%', flow5dNum: 1.9, resonance: 0.31, intensity: 46 },
+      { sector: '醫療健康', netFlow: -6.4, flow5d: '-2.4%', flow5dNum: -2.4, resonance: -0.21, intensity: 34 },
+      { sector: '地產', netFlow: -19.2, flow5d: '-6.9%', flow5dNum: -6.9, resonance: -0.54, intensity: 22 }
+    ];
+
+    const SIGNAL_LOG = [
+      { time: '11:18 HKT', type: '共振訊號', level: 'emerald', title: '看漲同步觸發', desc: '科技板塊南向與機構淨流入同步高於 +1.5σ。' },
+      { time: '10:45 HKT', type: '風險警示', level: 'amber', title: '匯率壓力偏高', desc: '美元兌港元貼近強/弱方邊界，需留意 1 個月 HIBOR 變化。' },
+      { time: '09:50 HKT', type: '沽空比率', level: 'blue', title: '空頭回補訊號', desc: '港交所整體沽空比率回落至 13.4%，低於 5 日均值 14.9%。' },
+      { time: '昨收', type: '資金背離', level: 'rose', title: '地產板塊承壓', desc: '雖然恒指走強，但地產板塊仍錄得 19.2 億港元淨流出。' }
+    ];
+
+    /**
+     * =========================================================================
+     * 3. Chart.js 圖表實例與主題配色
+     * =========================================================================
+     */
+    let charts = {};
+
+    function isDark() {
+      return document.documentElement.classList.contains('dark');
+    }
+
+    function chartColors() {
+      return {
+        text: isDark() ? '#94A3B8' : '#64748B',
+        grid: isDark() ? 'rgba(51, 65, 85, 0.45)' : 'rgba(203, 213, 225, 0.7)',
+        tooltipBg: isDark() ? '#0F172A' : '#FFFFFF',
+        tooltipText: isDark() ? '#F8FAFC' : '#0F172A',
+        tooltipBorder: isDark() ? '#334155' : '#E2E8F0'
+      };
+    }
+
+    function renderCurrentTabCharts() {
+      if (currentTab === 'overview') initOverviewCharts();
+      if (currentTab === 'risk') initRiskGauge(computeWeightedRisk());
+      if (currentTab === 'flow') {
+        initFlowVsHsiChart();
+        initSectorBreakdownChart();
+      }
+    }
+
+    function initOverviewCharts() {
+      const c = chartColors();
+      const d = TIMEFRAME_DATA[currentTF];
+
+      // 1. 風險評分走勢圖
+      const ctxRisk = document.getElementById('overviewRiskChart').getContext('2d');
+      const riskGrad = ctxRisk.createLinearGradient(0, 0, 0, 240);
+      riskGrad.addColorStop(0, 'rgba(245, 158, 11, 0.32)');
+      riskGrad.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
+
+      if (charts.overviewRisk) charts.overviewRisk.destroy();
+      charts.overviewRisk = new Chart(ctxRisk, {
+        type: 'line',
+        data: {
+          labels: d.labels,
+          datasets: [{
+            label: '綜合風險評分',
+            data: d.riskTrend,
+            borderColor: '#F59E0B',
+            backgroundColor: riskGrad,
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.38,
+            pointRadius: 3.5,
+            pointBackgroundColor: '#F59E0B'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: c.tooltipBg,
+              titleColor: c.tooltipText,
+              bodyColor: c.tooltipText,
+              borderColor: c.tooltipBorder,
+              borderWidth: 1
+            }
+          },
+          scales: {
+            x: { grid: { color: 'transparent' }, ticks: { color: c.text, font: { size: 11 } } },
+            y: {
+              min: 20, max: 90,
+              grid: { color: c.grid },
+              ticks: { color: c.text, font: { size: 11 } }
+            }
+          }
+        }
+      });
+
+      // 2. 資金共振渠道長條圖
+      const ctxFlow = document.getElementById('overviewFlowChart').getContext('2d');
+      if (charts.overviewFlow) charts.overviewFlow.destroy();
+      charts.overviewFlow = new Chart(ctxFlow, {
+        type: 'bar',
+        data: {
+          labels: ['南向資金', '機構資金', '散戶資金', '沽空比率 (%)'],
+          datasets: [{
+            label: '資金強度',
+            data: d.flowChannels,
+            backgroundColor: d.flowChannels.map((val, idx) =>
+              idx === 3 ? 'rgba(244, 63, 94, 0.78)' : (val >= 0 ? 'rgba(16, 185, 129, 0.8)' : 'rgba(244, 63, 94, 0.78)')
+            ),
+            borderRadius: 8,
+            maxBarThickness: 46
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: c.tooltipBg,
+              titleColor: c.tooltipText,
+              bodyColor: c.tooltipText,
+              borderColor: c.tooltipBorder,
+              borderWidth: 1
+            }
+          },
+          scales: {
+            x: { grid: { color: 'transparent' }, ticks: { color: c.text, font: { size: 11 } } },
+            y: { grid: { color: c.grid }, ticks: { color: c.text, font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    function initRiskGauge(score) {
+      const ctx = document.getElementById('riskGaugeChart').getContext('2d');
+      const color = score < 30 ? '#10B981' : score < 50 ? '#3B82F6' : score < 75 ? '#F59E0B' : '#F43F5E';
+      const label = score < 30 ? '低風險' : score < 50 ? '中度風險' : score < 75 ? '偏高風險' : '極端風險';
+
+      if (charts.riskGauge) charts.riskGauge.destroy();
+      charts.riskGauge = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['風險分數', '剩餘區間'],
+          datasets: [{
+            data: [score, Math.max(0, 100 - score)],
+            backgroundColor: [color, isDark() ? '#1F2937' : '#E2E8F0'],
+            borderWidth: 0,
+            hoverOffset: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          rotation: -90,
+          circumference: 180,
+          cutout: '76%',
+          plugins: { legend: { display: false }, tooltip: { enabled: false } }
+        }
+      });
+
+      const valEl = document.getElementById('gaugeValueText');
+      const lblEl = document.getElementById('gaugeLabelText');
+      valEl.textContent = score.toFixed(1);
+      valEl.style.color = color;
+      lblEl.textContent = label;
+      lblEl.style.color = color;
+    }
+
+    function initFlowVsHsiChart() {
+      const c = chartColors();
+      const d = TIMEFRAME_DATA[currentTF];
+      const ctx = document.getElementById('flowVsHsiChart').getContext('2d');
+
+      if (charts.flowVsHsi) charts.flowVsHsi.destroy();
+      charts.flowVsHsi = new Chart(ctx, {
+        data: {
+          labels: d.labels,
+          datasets: [
+            {
+              type: 'line',
+              label: '恒生指數',
+              data: d.hsi,
+              borderColor: '#3B82F6',
+              backgroundColor: 'rgba(59, 130, 246, 0.1)',
+              borderWidth: 2.5,
+              tension: 0.35,
+              yAxisID: 'yHsi',
+              pointRadius: 3.5
+            },
+            {
+              type: 'bar',
+              label: '淨流入 (億港元)',
+              data: d.netFlow,
+              backgroundColor: d.netFlow.map(v => v >= 0 ? 'rgba(16, 185, 129, 0.65)' : 'rgba(244, 63, 94, 0.65)'),
+              borderRadius: 6,
+              yAxisID: 'yFlow',
+              maxBarThickness: 36
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: c.tooltipBg,
+              titleColor: c.tooltipText,
+              bodyColor: c.tooltipText,
+              borderColor: c.tooltipBorder,
+              borderWidth: 1
+            }
+          },
+          scales: {
+            x: { grid: { color: 'transparent' }, ticks: { color: c.text, font: { size: 11 } } },
+            yHsi: {
+              type: 'linear',
+              position: 'left',
+              grid: { color: c.grid },
+              ticks: { color: c.text, font: { size: 11 } }
+            },
+            yFlow: {
+              type: 'linear',
+              position: 'right',
+              grid: { drawOnChartArea: false },
+              ticks: { color: c.text, font: { size: 11 }, callback: v => `${v}億` }
+            }
+          }
+        }
+      });
+    }
+
+    function initSectorBreakdownChart() {
+      const c = chartColors();
+      const ctx = document.getElementById('sectorBreakdownChart').getContext('2d');
+      if (charts.sectorBreakdown) charts.sectorBreakdown.destroy();
+
+      charts.sectorBreakdown = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: SECTOR_FLOWS.map(s => s.sector),
+          datasets: [{
+            data: SECTOR_FLOWS.map(s => Math.abs(s.netFlow)),
+            backgroundColor: [
+              '#3B82F6', // 科技
+              '#10B981', // 金融
+              '#F59E0B', // 能源
+              '#8B5CF6', // 消費
+              '#EC4899', // 醫療健康
+              '#F43F5E'  // 地產
+            ],
+            borderWidth: isDark() ? 2 : 1,
+            borderColor: isDark() ? '#111827' : '#FFFFFF'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '60%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: c.text, font: { size: 11 }, boxWidth: 12, padding: 12 }
+            },
+            tooltip: {
+              backgroundColor: c.tooltipBg,
+              titleColor: c.tooltipText,
+              bodyColor: c.tooltipText,
+              borderColor: c.tooltipBorder,
+              borderWidth: 1,
+              callbacks: {
+                label: (context) => {
+                  const raw = SECTOR_FLOWS[context.dataIndex].netFlow;
+                  const sign = raw >= 0 ? '淨流入 +' : '淨流出 ';
+                  return ` ${context.label}：${sign}${raw.toFixed(1)} 億港元`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 4. 畫面渲染函式
+     * =========================================================================
+     */
+    function computeWeightedRisk() {
+      return riskFactors.reduce((acc, f) => acc + f.score * f.weight, 0);
+    }
+
+    function renderOverviewFactors() {
+      const container = document.getElementById('overviewFactorBars');
+      container.innerHTML = riskFactors.map(f => {
+        const barColor = f.score >= f.crit ? 'bg-rose-500' : f.score >= f.warn ? 'bg-amber-500' : 'bg-emerald-500';
+        return `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-medium">${f.name}</span>
+              <span class="font-mono-num text-slate-500 dark:text-slate-400">${f.score} <span class="text-[10px]">(第 ${f.percentile} 分位)</span></span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full ${barColor} transition-all duration-300" style="width:${f.score}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRiskFactorCards() {
+      const container = document.getElementById('riskFactorCards');
+      container.innerHTML = riskFactors.map((f, idx) => {
+        const arrow = f.trend === 'up' ? '<span class="text-rose-500">▲</span>' : f.trend === 'down' ? '<span class="text-emerald-500">▼</span>' : '<span class="text-slate-400">►</span>';
+        return `
+          <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold">${f.name}</span>
+              <span class="text-xs font-mono-num font-bold">${f.score} ${arrow}</span>
+            </div>
+            <input type="range" min="10" max="100" value="${f.score}" data-factor-idx="${idx}"
+              class="factor-slider w-full accent-blue-500 cursor-pointer" />
+            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>權重：${(f.weight * 100).toFixed(0)}%</span>
+              <span>第 ${f.percentile} 分位</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.factor-slider').forEach(slider => {
+        slider.addEventListener('input', (e) => {
+          const i = Number(e.target.dataset.factorIdx);
+          riskFactors[i].score = Number(e.target.value);
+          const comp = computeWeightedRisk();
+          initRiskGauge(comp);
+          renderRiskMatrix();
+          renderOverviewFactors();
+          // 同步更新總覽卡片預覽
+          document.getElementById('kpiRiskScore').textContent = comp.toFixed(1);
+          document.getElementById('kpiRiskBar').style.width = `${comp}%`;
+
+          const parent = e.target.closest('div');
+          const arrow = riskFactors[i].trend === 'up' ? '<span class="text-rose-500">▲</span>' : riskFactors[i].trend === 'down' ? '<span class="text-emerald-500">▼</span>' : '<span class="text-slate-400">►</span>';
+          parent.querySelector('.font-mono-num').innerHTML = `${riskFactors[i].score} ${arrow}`;
+        });
+      });
+    }
+
+    function renderRiskMatrix() {
+      const tbody = document.getElementById('riskMatrixBody');
+      tbody.innerHTML = riskFactors.map(f => {
+        let badge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-500">正常 — 維持配置</span>';
+        if (f.score >= f.crit) {
+          badge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-500">危險 — 建議對沖 Beta</span>';
+        } else if (f.score >= f.warn) {
+          badge = '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-500">警戒 — 密切監控</span>';
+        }
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+            <td class="py-3 pr-4 font-medium">${f.name}</td>
+            <td class="py-3 px-4 font-mono-num font-bold">${f.score}</td>
+            <td class="py-3 px-4 font-mono-num text-slate-500 dark:text-slate-400">${f.percentile}%</td>
+            <td class="py-3 px-4 font-mono-num text-amber-500">${f.warn}</td>
+            <td class="py-3 px-4 font-mono-num text-rose-500">${f.crit}</td>
+            <td class="py-3 pl-4">${badge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderSectorTable() {
+      const sorted = [...SECTOR_FLOWS].sort((a, b) => {
+        const va = a[sortState.key];
+        const vb = b[sortState.key];
+        if (typeof va === 'string') return sortState.asc ? va.localeCompare(vb, 'zh-HK') : vb.localeCompare(va, 'zh-HK');
+        return sortState.asc ? va - vb : vb - va;
+      });
+
+      const tbody = document.getElementById('sectorFlowBody');
+      tbody.innerHTML = sorted.map(s => {
+        const flowColor = s.netFlow >= 0 ? 'text-emerald-500' : 'text-rose-500';
+        const barColor = s.netFlow >= 0 ? 'bg-emerald-500' : 'bg-rose-500';
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+            <td class="py-3 pr-4 font-semibold">${s.sector}</td>
+            <td class="py-3 px-4 font-mono-num font-bold ${flowColor}">${s.netFlow >= 0 ? '+' : ''}${s.netFlow.toFixed(1)}</td>
+            <td class="py-3 px-4 font-mono-num ${s.flow5d.startsWith('+') ? 'text-emerald-500' : 'text-rose-500'}">${s.flow5d}</td>
+            <td class="py-3 px-4 font-mono-num font-semibold">${s.resonance >= 0 ? '+' : ''}${s.resonance.toFixed(2)}</td>
+            <td class="py-3 pl-4 w-40">
+              <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full ${barColor}" style="width:${s.intensity}%"></div>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderSignalLog() {
+      const el = document.getElementById('signalLogList');
+      const colorMap = {
+        emerald: 'border-emerald-500/30 bg-emerald-500/5 text-emerald-500',
+        amber: 'border-amber-500/30 bg-amber-500/5 text-amber-500',
+        blue: 'border-blue-500/30 bg-blue-500/5 text-blue-500',
+        rose: 'border-rose-500/30 bg-rose-500/5 text-rose-500'
+      };
+      el.innerHTML = SIGNAL_LOG.map(item => `
+        <div class="p-3 rounded-xl border ${colorMap[item.level]}">
+          <div class="flex items-center justify-between text-[10px] font-bold tracking-wider mb-1">
+            <span>${item.type}</span>
+            <span class="font-mono-num text-slate-400">${item.time}</span>
+          </div>
+          <p class="text-xs font-semibold text-slate-900 dark:text-slate-100">${item.title}</p>
+          <p class="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">${item.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    function updateKPIs() {
+      const k = TIMEFRAME_DATA[currentTF].kpi;
+      document.getElementById('kpiRiskScore').textContent = k.risk.toFixed(1);
+      document.getElementById('kpiRiskBar').style.width = `${k.risk}%`;
+      document.getElementById('kpiRiskDelta').textContent = `${k.riskDelta.startsWith('-') ? '▼' : '▲'} ${k.riskDelta} 較前期`;
+      document.getElementById('kpiSouthbound').textContent = k.southbound;
+      document.getElementById('kpiSouthboundDelta').textContent = k.southboundDelta;
+      document.getElementById('kpiResonance').textContent = k.resonance;
+      document.getElementById('kpiHsiRegime').textContent = k.regime;
+      document.getElementById('lastUpdatedLabel').textContent = `週期：${TF_LABELS[currentTF]} • 同步時間 ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    }
+
+    /**
+     * =========================================================================
+     * 5. 分頁、週期與深色/淺色模式控制
+     * =========================================================================
+     */
+    function switchTab(tab) {
+      currentTab = tab;
+      ['overview', 'risk', 'flow'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white dark:bg-blue-600 text-blue-600 dark:text-white shadow-sm'
+          : 'tab-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+      });
+      renderCurrentTabCharts();
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      renderCurrentTabCharts();
+    }
+
+    // 綁定事件
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll('.tf-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentTF = btn.dataset.tf;
+        document.querySelectorAll('.tf-btn').forEach(b => {
+          const active = b.dataset.tf === currentTF;
+          b.className = active
+            ? 'tf-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm transition'
+            : 'tf-btn px-2.5 py-1 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition';
+        });
+        updateKPIs();
+        renderCurrentTabCharts();
+      });
+    });
+
+    document.getElementById('themeToggle').addEventListener('click', toggleTheme);
+    document.getElementById('themeToggleMobile').addEventListener('click', toggleTheme);
+
+    document.getElementById('resetSlidersBtn').addEventListener('click', () => {
+      riskFactors = JSON.parse(JSON.stringify(BASE_RISK_FACTORS));
+      renderRiskFactorCards();
+      renderRiskMatrix();
+      renderOverviewFactors();
+      const comp = computeWeightedRisk();
+      initRiskGauge(comp);
+      document.getElementById('kpiRiskScore').textContent = comp.toFixed(1);
+      document.getElementById('kpiRiskBar').style.width = `${comp}%`;
+    });
+
+    document.querySelectorAll('th[data-sort]').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.sort;
+        sortState.asc = sortState.key === key ? !sortState.asc : false;
+        sortState.key = key;
+        renderSectorTable();
+      });
+    });
+
+    // API 設定視窗事件
+    const modal = document.getElementById('endpointModal');
+    const apiMsg = document.getElementById('apiStatusMessage');
+    document.getElementById('openEndpointModal').addEventListener('click', () => {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    });
+    const closeModal = () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      apiMsg.classList.add('hidden');
+    };
+    document.getElementById('closeEndpointModal').addEventListener('click', closeModal);
+    document.getElementById('cancelEndpointModal').addEventListener('click', closeModal);
+
+    document.getElementById('saveEndpointBtn').addEventListener('click', async () => {
+      const rUrl = document.getElementById('riskApiInput').value.trim();
+      const fUrl = document.getElementById('flowApiInput').value.trim();
+      apiMsg.classList.remove('hidden');
+      if (!rUrl && !fUrl) {
+        apiMsg.textContent = '請至少輸入一個 JSON 端點網址以取得即時資料。';
+        return;
+      }
+      apiMsg.textContent = '正在連線至端點...';
+      try {
+        await fetchLiveDashboardData(rUrl, fUrl);
+        apiMsg.textContent = '端點連線成功！請確認 applyLiveData() 中的欄位對應以完整套用即時數據。';
+      } catch (err) {
+        apiMsg.textContent = `連線失敗：${err.message}。請檢查網址或 CORS 設定。`;
+      }
+    });
+
+    // 初始渲染
+    window.addEventListener('DOMContentLoaded', () => {
+      updateKPIs();
+      renderOverviewFactors();
+      renderRiskFactorCards();
+      renderRiskMatrix();
+      renderSectorTable();
+      renderSignalLog();
+      initOverviewCharts();
+    });
+  </script>
+</body>
+</html>
