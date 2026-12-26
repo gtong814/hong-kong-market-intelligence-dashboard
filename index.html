@@ -7,112 +7,151 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    body { background-color: #0b1120; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif; }
-    .card { background-color: #131c31; border: 1px solid #1e293b; border-radius: 0.75rem; }
+    :root {
+      --bg-main: #0b1120;
+      --bg-card: #131c31;
+      --bg-sub: #0f172a;
+      --border-card: #1e293b;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+    }
+    html:not(.dark) {
+      --bg-main: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-sub: #f8fafc;
+      --border-card: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+    }
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    }
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 0.75rem;
+    }
     .up { color: #10b981; }    /* 綠漲 */
     .down { color: #ef4444; }  /* 紅跌 */
-    .flat { color: #94a3b8; }
-    .badge-bo { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
-    .badge-pre { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
-    .badge-s2 { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
-    .badge-na { background: rgba(148, 163, 184, 0.15); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3); }
+    .flat { color: var(--text-muted); }
+    .badge-bo { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+    .badge-pre { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .badge-s2 { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .badge-na { background: rgba(148, 163, 184, 0.16); color: #94a3b8; border: 1px solid rgba(148, 163, 184, 0.3); }
     th.sortable { cursor: pointer; user-select: none; }
     th.sortable:hover { color: #38bdf8; }
-    /* Scrollbar */
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: #0f172a; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
   </style>
 </head>
 <body class="min-h-screen p-4 md:p-6">
-
   <div class="max-w-[1600px] mx-auto space-y-5">
-    <!-- Header -->
-    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-4">
+    <!-- Top Header -->
+    <header class="card p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold text-white tracking-wide flex items-center gap-2">
-          <span class="inline-block w-3 h-3 rounded-full bg-emerald-400"></span>
-          港股市場情報：風險評分與資金共振儀表板
-        </h1>
-        <p class="text-sm text-slate-400 mt-1">
-          自動整合 <span class="text-sky-400">gtong814-hk-risk-score-dashboard</span> 與 <span class="text-emerald-400">hk-flow-resonance-dashboard</span> 即時數據
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <h1 class="text-xl md:text-2xl font-bold tracking-wide">港股市場情報：風險評分與資金共振儀表板</h1>
+        </div>
+        <p class="text-xs md:text-sm text-slate-400 mt-1">
+          整合 <span class="text-sky-400">gtong814-hk-risk-score-dashboard</span> 與 <span class="text-emerald-400">hk-flow-resonance-dashboard</span>（綠漲紅跌）
         </p>
       </div>
-      <div class="flex flex-wrap items-center gap-3 text-xs">
-        <div id="statusBadge" class="px-3 py-1.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-          載入中...
-        </div>
-        <button onclick="loadAllData()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-medium transition">
-          重新整理數據
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span id="dataSourceBadge" class="px-3 py-1.5 rounded-full bg-amber-950/80 text-amber-300 border border-amber-700/50">
+          正在同步雙端點 JSON...
+        </span>
+        <button onclick="openApiModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+          API 設定
+        </button>
+        <button onclick="toggleTheme()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+          深色/淺色
+        </button>
+        <button onclick="loadAllData()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-medium">
+          重新同步
         </button>
       </div>
     </header>
 
+    <!-- Tab Bar -->
+    <nav class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap gap-2 text-xs md:text-sm">
+        <button data-tab="overview" class="tab-btn px-4 py-2 rounded-lg bg-sky-600 text-white font-medium">綜合總覽</button>
+        <button data-tab="risk" class="tab-btn px-4 py-2 rounded-lg card text-slate-300 hover:text-white">風險評分儀表板</button>
+        <button data-tab="flow" class="tab-btn px-4 py-2 rounded-lg card text-slate-300 hover:text-white">資金共振儀表板</button>
+        <button data-tab="table" class="tab-btn px-4 py-2 rounded-lg card text-slate-300 hover:text-white">逐檔合併明細</button>
+      </div>
+      <div id="syncTimeText" class="text-xs text-slate-400 font-mono">同步時間：--</div>
+    </nav>
+
     <!-- KPI Cards -->
-    <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+    <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
       <div class="card p-4">
-        <div class="text-xs text-slate-400">總覆蓋標的</div>
-        <div id="kpiTotal" class="text-2xl font-bold text-white mt-1">--</div>
-        <div id="kpiSources" class="text-xs text-slate-500 mt-1">Risk + Resonance</div>
+        <div class="text-xs text-slate-400">綜合風險評分（均值）</div>
+        <div class="flex items-baseline justify-between mt-2">
+          <div id="kpiRiskScore" class="text-3xl font-bold text-amber-400">--</div>
+          <span id="kpiRiskTag" class="px-2 py-0.5 rounded text-xs badge-pre">計算中</span>
+        </div>
+        <div id="kpiRiskSub" class="text-xs text-slate-400 mt-2">覆蓋標的：--｜S2_PRE：--</div>
       </div>
       <div class="card p-4">
-        <div class="text-xs text-slate-400">STRONG_BREAKOUT</div>
-        <div id="kpiBO" class="text-2xl font-bold up mt-1">--</div>
-        <div class="text-xs text-slate-500 mt-1">強勢突破訊號</div>
+        <div class="text-xs text-slate-400">5日資金流向合計（Flow 5D）</div>
+        <div class="flex items-baseline justify-between mt-2">
+          <div id="kpiFlow5" class="text-3xl font-bold up">--</div>
+          <span id="kpiFlowMatched" class="text-xs text-sky-400">匹配：-- 檔</span>
+        </div>
+        <div id="kpiFlowSub" class="text-xs text-slate-400 mt-2">20日合計：--｜外資5D：--</div>
       </div>
       <div class="card p-4">
-        <div class="text-xs text-slate-400">S2_PRE 預備突破</div>
-        <div id="kpiPre" class="text-2xl font-bold text-amber-400 mt-1">--</div>
-        <div class="text-xs text-slate-500 mt-1">階段二前夕</div>
+        <div class="text-xs text-slate-400">資金共振指數（SATA 均值）</div>
+        <div class="flex items-baseline justify-between mt-2">
+          <div id="kpiResonance" class="text-3xl font-bold up">--</div>
+          <span id="kpiBoCount" class="px-2 py-0.5 rounded text-xs badge-bo">突破：--</span>
+        </div>
+        <div id="kpiResonanceSub" class="text-xs text-slate-400 mt-2">HSBIO 成分股同步監測</div>
       </div>
       <div class="card p-4">
-        <div class="text-xs text-slate-400">北水/資金匹配</div>
-        <div id="kpiFlow" class="text-2xl font-bold text-sky-400 mt-1">--</div>
-        <div class="text-xs text-slate-500 mt-1">有 Flow5/Flow20 數據</div>
-      </div>
-      <div class="card p-4">
-        <div class="text-xs text-slate-400">平均最終評分</div>
-        <div id="kpiAvgScore" class="text-2xl font-bold text-white mt-1">--</div>
-        <div class="text-xs text-slate-500 mt-1">Final Score (0-100)</div>
-      </div>
-      <div class="card p-4">
-        <div class="text-xs text-slate-400">資料更新時間</div>
-        <div id="kpiUpdated" class="text-xs font-mono text-slate-200 mt-2 leading-relaxed">--</div>
+        <div class="text-xs text-slate-400">市場狀態 / 樣本品質</div>
+        <div class="flex items-baseline justify-between mt-2">
+          <div id="kpiMarketRegime" class="text-2xl font-bold text-sky-400">--</div>
+          <span id="kpiYfOk" class="text-xs text-slate-300 font-mono">--/--</span>
+        </div>
+        <div id="kpiMarketSub" class="text-xs text-slate-400 mt-2">Risk：--｜Flow：--</div>
       </div>
     </section>
 
-    <!-- Charts -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <!-- Charts Section (Overview / Risk / Flow) -->
+    <section id="chartsSection" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="card p-4">
-        <h2 class="text-sm font-semibold text-slate-200 mb-3">風險評分 vs 20日漲跌幅 分佈 (Top 25)</h2>
-        <div class="h-64">
-          <canvas id="scoreChart"></canvas>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold">風險評分走勢與分佈（Top 15 Final Score）</h2>
+          <span class="text-xs text-slate-400">模組：風險評分</span>
         </div>
+        <div class="h-72"><canvas id="trendChart"></canvas></div>
       </div>
       <div class="card p-4">
-        <h2 class="text-sm font-semibold text-slate-200 mb-3">前 15 大 綜合風險評分 (Final Score) 排名</h2>
-        <div class="h-64">
-          <canvas id="rankChart"></canvas>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold">資金共振強度（Flow 5D / Flow 20D / 外資 5D）</h2>
+          <span class="text-xs text-slate-400">模組：資金共振</span>
         </div>
+        <div class="h-72"><canvas id="flowBarChart"></canvas></div>
       </div>
     </section>
 
-    <!-- Filters & Search -->
+    <!-- Filter & Search -->
     <section class="card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2">
         <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-600 text-white">全部</button>
-        <button data-filter="biotech" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">生物科技 (HSBIO)</button>
-        <button data-filter="tech" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700">科技與機器人</button>
-        <button data-filter="bo" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-emerald-400 hover:bg-slate-700">STRONG_BREAKOUT</button>
-        <button data-filter="s2pre" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-amber-400 hover:bg-slate-700">S2_PRE</button>
-        <button data-filter="hasflow" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-sky-400 hover:bg-slate-700">有資金數據</button>
+        <button data-filter="biotech" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300">生物科技 (HSBIO)</button>
+        <button data-filter="tech" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300">科技與機器人</button>
+        <button data-filter="bo" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-emerald-400">STRONG_BREAKOUT</button>
+        <button data-filter="s2pre" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-amber-400">S2_PRE</button>
+        <button data-filter="hasflow" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-sky-400">有資金數據</button>
       </div>
-      <div class="flex items-center gap-2">
-        <input id="searchInput" type="text" placeholder="搜尋代碼、名稱或備註..." class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 w-full md:w-64" />
-      </div>
+      <input id="searchInput" type="text" placeholder="搜尋代碼、名稱或共振備註..." class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 w-full md:w-72" />
     </section>
 
-    <!-- Merged Table -->
+    <!-- Merged Stock Table -->
     <section class="card overflow-hidden">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs">
@@ -130,39 +169,62 @@
               <th class="p-3 text-right sortable" data-sort="ma20_bias">MA20乖離 ↕</th>
               <th class="p-3 text-right sortable" data-sort="flow_5d">Flow 5D ↕</th>
               <th class="p-3 text-right sortable" data-sort="flow_20d">Flow 20D ↕</th>
+              <th class="p-3 text-right sortable" data-sort="foreign_flow5">外資5D ↕</th>
               <th class="p-3 text-right sortable" data-sort="sharpe_60d">Sharpe60 ↕</th>
-              <th class="p-3 text-right sortable" data-sort="sortino_60d">Sortino60 ↕</th>
               <th class="p-3">備註 / 共振判讀</th>
             </tr>
           </thead>
           <tbody id="tableBody" class="divide-y divide-slate-800/70">
-            <tr><td colspan="15" class="p-8 text-center text-slate-400">正在載入即時數據...</td></tr>
+            <tr><td colspan="15" class="p-8 text-center text-slate-400">正在載入雙端點資料...</td></tr>
           </tbody>
         </table>
       </div>
     </section>
+  </div>
 
-    <footer class="text-xs text-slate-500 text-center pb-4">
-      數據來源：<a href="https://gtong814.github.io/gtong814-hk-risk-score-dashboard/" target="_blank" class="hover:text-sky-400">gtong814-hk-risk-score-dashboard</a> &amp; <a href="https://gtong814.github.io/hk-flow-resonance-dashboard/" target="_blank" class="hover:text-emerald-400">hk-flow-resonance-dashboard</a> ｜ 配色：綠漲紅跌
-    </footer>
+  <!-- API Modal -->
+  <div id="apiModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+    <div class="card w-full max-w-xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">API 設定：連接 GitHub 即時端點</h3>
+        <button onclick="closeApiModal()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">風險評分 JSON 端點</label>
+          <input id="riskUrlInput" type="text" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 font-mono" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">資金共振 JSON 端點</label>
+          <input id="flowUrlInput" type="text" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 font-mono" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeApiModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs">取消</button>
+        <button onclick="saveAndReloadApi()" class="px-4 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium">連線並套用</button>
+      </div>
+    </div>
   </div>
 
   <script>
-    const RISK_URL = "https://gtong814.github.io/gtong814-hk-risk-score-dashboard/data/latest.json";
-    const FLOW_URL = "https://gtong814.github.io/hk-flow-resonance-dashboard/data/latest.json";
+    const DEFAULT_RISK_URL = "https://gtong814.github.io/gtong814-hk-risk-score-dashboard/data/latest.json";
+    const DEFAULT_FLOW_URL = "https://gtong814.github.io/hk-flow-resonance-dashboard/data/latest.json";
 
-    // 名稱校正表（修正來源 JSON 中已知重複或缺失名稱）
     const NAME_FIX = {
       "01066.HK": "威高股份",
       "01093.HK": "石藥集團"
     };
 
+    let riskUrl = localStorage.getItem("hk_risk_url") || DEFAULT_RISK_URL;
+    let flowUrl = localStorage.getItem("hk_flow_url") || DEFAULT_FLOW_URL;
+
     let mergedRows = [];
+    let currentTab = "overview";
     let currentFilter = "all";
     let sortKey = "final_score";
     let sortAsc = false;
-    let scoreChartInstance = null;
-    let rankChartInstance = null;
+    let trendChart = null;
+    let flowBarChart = null;
 
     function normTicker(t) {
       if (!t) return "";
@@ -180,124 +242,224 @@
       return Number(v) > 0 ? "up" : "down";
     }
 
+    function toggleTheme() {
+      document.documentElement.classList.toggle("dark");
+      renderCharts();
+    }
+
+    function openApiModal() {
+      document.getElementById("riskUrlInput").value = riskUrl;
+      document.getElementById("flowUrlInput").value = flowUrl;
+      const m = document.getElementById("apiModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    function closeApiModal() {
+      const m = document.getElementById("apiModal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function saveAndReloadApi() {
+      riskUrl = document.getElementById("riskUrlInput").value.trim() || DEFAULT_RISK_URL;
+      flowUrl = document.getElementById("flowUrlInput").value.trim() || DEFAULT_FLOW_URL;
+      localStorage.setItem("hk_risk_url", riskUrl);
+      localStorage.setItem("hk_flow_url", flowUrl);
+      closeApiModal();
+      loadAllData();
+    }
+
     async function loadAllData() {
-      const badge = document.getElementById("statusBadge");
-      badge.textContent = "載入中...";
-      badge.className = "px-3 py-1.5 rounded-full bg-slate-800 text-amber-300 border border-amber-700/50";
+      const badge = document.getElementById("dataSourceBadge");
+      badge.textContent = "正在同步雙端點 JSON...";
+      badge.className = "px-3 py-1.5 rounded-full bg-amber-950/80 text-amber-300 border border-amber-700/50";
 
-      try {
-        const [riskRes, flowRes] = await Promise.allSettled([
-          fetch(RISK_URL + "?t=" + Date.now()).then(r => r.json()),
-          fetch(FLOW_URL + "?t=" + Date.now()).then(r => r.json())
-        ]);
+      const [riskRes, flowRes] = await Promise.allSettled([
+        fetch(`${riskUrl}?t=${Date.now()}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+        fetch(`${flowUrl}?t=${Date.now()}`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      ]);
 
-        const riskData = riskRes.status === "fulfilled" ? riskRes.value : null;
-        const flowData = flowRes.status === "fulfilled" ? flowRes.value : null;
+      const riskData = riskRes.status === "fulfilled" ? riskRes.value : null;
+      const flowData = flowRes.status === "fulfilled" ? flowRes.value : null;
 
-        const map = new Map();
+      const map = new Map();
 
-        // 1. 先載入 Risk Score rows
-        if (riskData && Array.isArray(riskData.rows)) {
-          for (const r of riskData.rows) {
-            const code = normTicker(r.ticker);
-            if (!code || code === "00001.HK") continue; // 過濾異常 nan 項目
-            map.set(code, {
-              code,
-              name: NAME_FIX[code] || (r.name && r.name !== "nan" ? r.name : code),
-              sector: r.sector || "other",
-              final_score: r.final_score ?? null,
-              risk_score: r.risk_score_40_35_25 ?? null,
-              sharpe_60d: r.sharpe_60d ?? null,
-              sortino_60d: r.sortino_60d ?? null,
-              calmar_120d: r.calmar_120d ?? null,
-              stage_status: r.stage_status || "",
-              flow_5d: r.flow_5d ?? null,
-              flow_20d: r.flow_20d ?? null,
-              flow_status: r.flow_status || "NA",
-              sata: null,
-              signal: "",
-              price: null,
-              chg1d: null,
-              chg5d: null,
-              chg20d: null,
-              ma20_bias: null,
-              foreign_flow5: null,
-              note: ""
-            });
-          }
+      if (riskData && Array.isArray(riskData.rows)) {
+        for (const r of riskData.rows) {
+          const code = normTicker(r.ticker);
+          if (!code || code === "00001.HK") continue;
+          map.set(code, {
+            code,
+            name: NAME_FIX[code] || (r.name && r.name !== "nan" ? r.name : code),
+            sector: r.sector || "other",
+            final_score: r.final_score ?? null,
+            sharpe_60d: r.sharpe_60d ?? null,
+            sortino_60d: r.sortino_60d ?? null,
+            stage_status: r.stage_status || "",
+            flow_5d: r.flow_5d ?? null,
+            flow_20d: r.flow_20d ?? null,
+            sata: null,
+            signal: "",
+            price: null,
+            chg1d: null,
+            chg20d: null,
+            ma20_bias: null,
+            foreign_flow5: null,
+            note: ""
+          });
         }
+      }
 
-        // 2. 合併 Flow Resonance stocks
-        if (flowData && Array.isArray(flowData.stocks)) {
-          for (const s of flowData.stocks) {
-            const code = normTicker(s.code);
-            if (!code) continue;
-            const prev = map.get(code) || {
-              code,
-              name: NAME_FIX[code] || s.name || code,
-              sector: "biotech",
-              final_score: null,
-              risk_score: null,
-              sharpe_60d: null,
-              sortino_60d: null,
-              calmar_120d: null,
-              stage_status: "",
-              flow_5d: null,
-              flow_20d: null,
-              flow_status: "NA"
-            };
-
-            prev.name = NAME_FIX[code] || s.name || prev.name;
-            prev.sata = s.sata ?? prev.sata;
-            prev.signal = s.signal || prev.signal;
-            prev.price = s.price ?? prev.price;
-            prev.chg1d = s.chg1d ?? prev.chg1d;
-            prev.chg5d = s.chg5d ?? prev.chg5d;
-            prev.chg20d = s.chg20d ?? prev.chg20d;
-            prev.ma20_bias = s.ma20_bias ?? prev.ma20_bias;
-            prev.foreign_flow5 = s.foreign_flow5 ?? prev.foreign_flow5;
-            prev.note = s.note || prev.note;
-
-            // 若 risk 缺 flow 數據，改用 resonance 的 flow
-            if (prev.flow_5d === null && s.flow5 !== null && s.flow5 !== undefined) prev.flow_5d = s.flow5;
-            if (prev.flow_20d === null && s.flow20 !== null && s.flow20 !== undefined) prev.flow_20d = s.flow20;
-            map.set(code, prev);
-          }
+      if (flowData && Array.isArray(flowData.stocks)) {
+        for (const s of flowData.stocks) {
+          const code = normTicker(s.code);
+          if (!code) continue;
+          const prev = map.get(code) || {
+            code,
+            name: NAME_FIX[code] || s.name || code,
+            sector: "biotech",
+            final_score: null,
+            sharpe_60d: null,
+            sortino_60d: null,
+            stage_status: "",
+            flow_5d: null,
+            flow_20d: null
+          };
+          prev.name = NAME_FIX[code] || s.name || prev.name;
+          prev.sata = s.sata ?? prev.sata;
+          prev.signal = s.signal || prev.signal;
+          prev.price = s.price ?? prev.price;
+          prev.chg1d = s.chg1d ?? prev.chg1d;
+          prev.chg20d = s.chg20d ?? prev.chg20d;
+          prev.ma20_bias = s.ma20_bias ?? prev.ma20_bias;
+          prev.foreign_flow5 = s.foreign_flow5 ?? prev.foreign_flow5;
+          prev.note = s.note || prev.note;
+          if (prev.flow_5d === null && s.flow5 !== null && s.flow5 !== undefined) prev.flow_5d = s.flow5;
+          if (prev.flow_20d === null && s.flow20 !== null && s.flow20 !== undefined) prev.flow_20d = s.flow20;
+          map.set(code, prev);
         }
+      }
 
-        mergedRows = Array.from(map.values());
-        updateKPIs(riskData, flowData);
-        renderCharts();
-        renderTable();
+      mergedRows = Array.from(map.values());
+      updateKPIs(riskData, flowData);
+      renderCharts();
+      renderTable();
 
-        const okCount = (riskData ? 1 : 0) + (flowData ? 1 : 0);
-        badge.textContent = okCount === 2 ? "已連線雙端點即時數據" : `已連線 ${okCount}/2 端點`;
-        badge.className = "px-3 py-1.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/60";
-      } catch (err) {
-        badge.textContent = "載入失敗";
-        badge.className = "px-3 py-1.5 rounded-full bg-red-950 text-red-300 border border-red-700/60";
-        console.error(err);
+      const okCount = (riskData ? 1 : 0) + (flowData ? 1 : 0);
+      if (okCount === 2) {
+        badge.textContent = "已載入雙端點即時數據";
+        badge.className = "px-3 py-1.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-700/50";
+      } else {
+        badge.textContent = `部分連線（${okCount}/2）`;
+        badge.className = "px-3 py-1.5 rounded-full bg-red-950/80 text-red-300 border border-red-700/50";
       }
     }
 
     function updateKPIs(riskData, flowData) {
-      document.getElementById("kpiTotal").textContent = mergedRows.length;
-      document.getElementById("kpiBO").textContent = mergedRows.filter(r => r.signal === "STRONG_BREAKOUT").length;
-      document.getElementById("kpiPre").textContent = mergedRows.filter(r => r.stage_status === "S2_PRE").length;
-      document.getElementById("kpiFlow").textContent = mergedRows.filter(r => r.flow_5d !== null || r.flow_20d !== null).length;
-
       const scores = mergedRows.map(r => r.final_score).filter(v => v !== null);
-      const avg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : "--";
-      document.getElementById("kpiAvgScore").textContent = avg;
+      const avgScore = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : "--";
+      const s2preCount = mergedRows.filter(r => r.stage_status === "S2_PRE").length;
 
-      const rTime = riskData?.updated_at ? riskData.updated_at.slice(0, 16).replace("T", " ") : "--";
-      const fTime = flowData?.updated_at ? flowData.updated_at : "--";
-      document.getElementById("kpiUpdated").innerHTML = `Risk: ${rTime}<br>Flow: ${fTime}`;
+      const f5List = mergedRows.map(r => r.flow_5d).filter(v => v !== null);
+      const f20List = mergedRows.map(r => r.flow_20d).filter(v => v !== null);
+      const ff5List = mergedRows.map(r => r.foreign_flow5).filter(v => v !== null);
+
+      const sumF5 = f5List.reduce((a, b) => a + b, 0);
+      const sumF20 = f20List.reduce((a, b) => a + b, 0);
+      const sumFF5 = ff5List.reduce((a, b) => a + b, 0);
+
+      const sataList = mergedRows.map(r => r.sata).filter(v => v !== null && v > 0);
+      const avgSata = sataList.length ? (sataList.reduce((a, b) => a + b, 0) / sataList.length).toFixed(1) : "--";
+      const boCount = mergedRows.filter(r => r.signal === "STRONG_BREAKOUT").length;
+
+      document.getElementById("kpiRiskScore").textContent = avgScore;
+      document.getElementById("kpiRiskTag").textContent = Number(avgScore) >= 65 ? "偏強結構" : "中性震盪";
+      document.getElementById("kpiRiskSub").textContent = `覆蓋標的：${mergedRows.length}｜S2_PRE：${s2preCount}`;
+
+      const kpiF5 = document.getElementById("kpiFlow5");
+      kpiF5.textContent = (sumF5 >= 0 ? "+" : "") + sumF5.toFixed(1);
+      kpiF5.className = `text-3xl font-bold ${colorClass(sumF5)}`;
+      document.getElementById("kpiFlowMatched").textContent = `匹配：${f5List.length} 檔`;
+      document.getElementById("kpiFlowSub").textContent = `20日合計：${sumF20.toFixed(1)}｜外資5D：${sumFF5.toFixed(1)}`;
+
+      document.getElementById("kpiResonance").textContent = avgSata;
+      document.getElementById("kpiBoCount").textContent = `突破：${boCount}`;
+
+      document.getElementById("kpiMarketRegime").textContent = boCount >= 2 ? "偏多共振" : "結構分化";
+      document.getElementById("kpiYfOk").textContent = `${riskData?.yf_ok_count ?? "--"}/${riskData?.universe_count ?? "--"}`;
+      document.getElementById("kpiMarketSub").textContent = `Risk：${riskData?.updated_at?.slice(0, 16) || "--"}｜Flow：${flowData?.updated_at || "--"}`;
+
+      document.getElementById("syncTimeText").textContent = `同步時間：${new Date().toLocaleString("zh-HK")}`;
+    }
+
+    function renderCharts() {
+      const isDark = document.documentElement.classList.contains("dark");
+      const tickColor = isDark ? "#94a3b8" : "#475569";
+      const gridColor = isDark ? "#1e293b" : "#e2e8f0";
+
+      const top15 = [...mergedRows]
+        .filter(r => r.final_score !== null)
+        .sort((a, b) => b.final_score - a.final_score)
+        .slice(0, 15);
+
+      if (trendChart) trendChart.destroy();
+      trendChart = new Chart(document.getElementById("trendChart"), {
+        type: "line",
+        data: {
+          labels: top15.map(r => r.name),
+          datasets: [{
+            label: "Final Score",
+            data: top15.map(r => r.final_score),
+            borderColor: "#38bdf8",
+            backgroundColor: "rgba(56, 189, 248, 0.15)",
+            fill: true,
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: tickColor }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      const flowTop = [...mergedRows]
+        .filter(r => r.flow_5d !== null || r.foreign_flow5 !== null)
+        .sort((a, b) => Math.abs(b.flow_5d || 0) - Math.abs(a.flow_5d || 0))
+        .slice(0, 10);
+
+      if (flowBarChart) flowBarChart.destroy();
+      flowBarChart = new Chart(document.getElementById("flowBarChart"), {
+        type: "bar",
+        data: {
+          labels: flowTop.map(r => r.name),
+          datasets: [
+            { label: "Flow 5D", data: flowTop.map(r => r.flow_5d ?? 0), backgroundColor: "#10b981" },
+            { label: "Flow 20D", data: flowTop.map(r => r.flow_20d ?? 0), backgroundColor: "#38bdf8" },
+            { label: "外資 5D", data: flowTop.map(r => r.foreign_flow5 ?? 0), backgroundColor: "#f59e0b" }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } },
+            y: { ticks: { color: tickColor }, grid: { color: gridColor } }
+          }
+        }
+      });
     }
 
     function renderTable() {
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       let rows = mergedRows.filter(r => {
+        if (currentTab === "risk" && r.final_score === null) return false;
+        if (currentTab === "flow" && r.flow_5d === null && r.sata === null) return false;
         if (currentFilter === "biotech" && r.sector !== "biotech") return false;
         if (currentFilter === "tech" && r.sector !== "tech") return false;
         if (currentFilter === "bo" && r.signal !== "STRONG_BREAKOUT") return false;
@@ -330,100 +492,44 @@
           ? `<span class="px-1.5 py-0.5 rounded badge-pre text-[10px]">S2_PRE</span>`
           : r.stage_status === "S2"
           ? `<span class="px-1.5 py-0.5 rounded badge-s2 text-[10px]">S2</span>`
-          : r.stage_status
-          ? `<span class="px-1.5 py-0.5 rounded badge-na text-[10px]">${r.stage_status}</span>`
-          : "";
-
+          : r.stage_status ? `<span class="px-1.5 py-0.5 rounded badge-na text-[10px]">${r.stage_status}</span>` : "";
         const sigBadge = r.signal === "STRONG_BREAKOUT"
-          ? `<span class="px-1.5 py-0.5 rounded badge-bo text-[10px]">突破</span>`
-          : "";
+          ? `<span class="px-1.5 py-0.5 rounded badge-bo text-[10px]">突破</span>` : "";
 
         return `
-          <tr class="hover:bg-slate-800/50 transition">
+          <tr class="hover:bg-slate-800/40">
             <td class="p-3 font-mono text-sky-400 whitespace-nowrap">${r.code}</td>
-            <td class="p-3 font-medium text-white whitespace-nowrap">${r.name}</td>
+            <td class="p-3 font-medium whitespace-nowrap">${r.name}</td>
             <td class="p-3 text-slate-400 whitespace-nowrap">${r.sector === "biotech" ? "生科" : "科技"}</td>
-            <td class="p-3 text-right font-mono font-bold text-white">${fmtNum(r.final_score)}</td>
-            <td class="p-3 text-right font-mono ${r.sata >= 80 ? 'up' : 'text-slate-300'}">${fmtNum(r.sata, 1)}</td>
+            <td class="p-3 text-right font-mono font-bold">${fmtNum(r.final_score)}</td>
+            <td class="p-3 text-right font-mono ${r.sata >= 80 ? "up" : ""}">${fmtNum(r.sata, 1)}</td>
             <td class="p-3 text-center whitespace-nowrap space-x-1">${stageBadge}${sigBadge}</td>
-            <td class="p-3 text-right font-mono text-slate-200">${fmtNum(r.price)}</td>
-            <td class="p-3 text-right font-mono ${colorClass(r.chg1d)}">${r.chg1d !== null ? (r.chg1d > 0 ? '+' : '') + fmtNum(r.chg1d) + '%' : '--'}</td>
-            <td class="p-3 text-right font-mono ${colorClass(r.chg20d)}">${r.chg20d !== null ? (r.chg20d > 0 ? '+' : '') + fmtNum(r.chg20d) + '%' : '--'}</td>
-            <td class="p-3 text-right font-mono ${colorClass(r.ma20_bias)}">${r.ma20_bias !== null ? (r.ma20_bias > 0 ? '+' : '') + fmtNum(r.ma20_bias) + '%' : '--'}</td>
+            <td class="p-3 text-right font-mono">${fmtNum(r.price)}</td>
+            <td class="p-3 text-right font-mono ${colorClass(r.chg1d)}">${r.chg1d !== null ? (r.chg1d > 0 ? "+" : "") + fmtNum(r.chg1d) + "%" : "--"}</td>
+            <td class="p-3 text-right font-mono ${colorClass(r.chg20d)}">${r.chg20d !== null ? (r.chg20d > 0 ? "+" : "") + fmtNum(r.chg20d) + "%" : "--"}</td>
+            <td class="p-3 text-right font-mono ${colorClass(r.ma20_bias)}">${r.ma20_bias !== null ? (r.ma20_bias > 0 ? "+" : "") + fmtNum(r.ma20_bias) + "%" : "--"}</td>
             <td class="p-3 text-right font-mono ${colorClass(r.flow_5d)}">${fmtNum(r.flow_5d, 1)}</td>
             <td class="p-3 text-right font-mono ${colorClass(r.flow_20d)}">${fmtNum(r.flow_20d, 1)}</td>
+            <td class="p-3 text-right font-mono ${colorClass(r.foreign_flow5)}">${fmtNum(r.foreign_flow5, 1)}</td>
             <td class="p-3 text-right font-mono ${colorClass(r.sharpe_60d)}">${fmtNum(r.sharpe_60d)}</td>
-            <td class="p-3 text-right font-mono ${colorClass(r.sortino_60d)}">${fmtNum(r.sortino_60d)}</td>
-            <td class="p-3 text-slate-300 max-w-xs truncate" title="${r.note}">${r.note || '--'}</td>
+            <td class="p-3 text-slate-300 max-w-xs truncate" title="${r.note || ""}">${r.note || "--"}</td>
           </tr>
         `;
       }).join("");
     }
 
-    function renderCharts() {
-      const topRank = [...mergedRows]
-        .filter(r => r.final_score !== null)
-        .sort((a, b) => b.final_score - a.final_score)
-        .slice(0, 15);
-
-      if (rankChartInstance) rankChartInstance.destroy();
-      rankChartInstance = new Chart(document.getElementById("rankChart"), {
-        type: "bar",
-        data: {
-          labels: topRank.map(r => r.name),
-          datasets: [{
-            label: "Final Score",
-            data: topRank.map(r => r.final_score),
-            backgroundColor: topRank.map(r => r.sector === "biotech" ? "rgba(16, 185, 129, 0.75)" : "rgba(56, 189, 248, 0.75)"),
-            borderRadius: 4
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: "#94a3b8", font: { size: 10 } }, grid: { display: false } },
-            y: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" }, suggestedMin: 50, suggestedMax: 100 }
-          }
-        }
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => {
+          b.className = "tab-btn px-4 py-2 rounded-lg card text-slate-300 hover:text-white";
+        });
+        btn.className = "tab-btn px-4 py-2 rounded-lg bg-sky-600 text-white font-medium";
+        currentTab = btn.dataset.tab;
+        document.getElementById("chartsSection").classList.toggle("hidden", currentTab === "table");
+        renderTable();
       });
+    });
 
-      const scatterData = mergedRows
-        .filter(r => r.final_score !== null && r.chg20d !== null)
-        .map(r => ({ x: r.final_score, y: r.chg20d, label: `${r.name} (${r.code})` }));
-
-      if (scoreChartInstance) scoreChartInstance.destroy();
-      scoreChartInstance = new Chart(document.getElementById("scoreChart"), {
-        type: "scatter",
-        data: {
-          datasets: [{
-            label: "標的分佈",
-            data: scatterData,
-            backgroundColor: scatterData.map(p => p.y >= 0 ? "rgba(16, 185, 129, 0.85)" : "rgba(239, 68, 68, 0.85)"),
-            pointRadius: 5
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false },
-            tooltip: {
-              callbacks: {
-                label: ctx => `${ctx.raw.label}: Score ${ctx.raw.x}, 20D ${ctx.raw.y}%`
-              }
-            }
-          },
-          scales: {
-            x: { title: { display: true, text: "Final Score", color: "#94a3b8" }, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } },
-            y: { title: { display: true, text: "20D 漲跌幅 (%)", color: "#94a3b8" }, ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } }
-          }
-        }
-      });
-    }
-
-    // Event listeners
     document.querySelectorAll(".filter-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".filter-btn").forEach(b => {
@@ -442,12 +548,8 @@
     document.querySelectorAll("th.sortable").forEach(th => {
       th.addEventListener("click", () => {
         const key = th.dataset.sort;
-        if (sortKey === key) {
-          sortAsc = !sortAsc;
-        } else {
-          sortKey = key;
-          sortAsc = false;
-        }
+        sortAsc = sortKey === key ? !sortAsc : false;
+        sortKey = key;
         renderTable();
       });
     });
